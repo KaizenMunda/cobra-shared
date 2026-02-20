@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cobra Protocol — Server Events & State",
+  "description": "Messages sent from server to client(s)",
+  "version": "0.1.0",
+
+  "definitions": {
+    "Card": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique ID, e.g. 'H7' (7 of Hearts), 'SQ' (Queen of Spades), 'JK1' (Joker #1)" },
+        "suit": { "type": "string", "enum": ["H", "D", "C", "S", "JK"], "description": "Hearts, Diamonds, Clubs, Spades, Joker" },
+        "rank": { "type": "string", "enum": ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "JK"] },
+        "points": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "isWildJoker": { "type": "boolean", "default": false }
+      },
+      "required": ["id", "suit", "rank", "points"]
+    },
+
+    "PlayerState": {
+      "type": "object",
+      "properties": {
+        "playerId": { "type": "string" },
+        "playerName": { "type": "string" },
+        "avatarId": { "type": "integer" },
+        "cardCount": { "type": "integer", "description": "Number of cards in hand (visible to all)" },
+        "hand": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/Card" },
+          "description": "Only populated for the receiving player (their own hand)"
+        },
+        "score": { "type": "integer", "description": "Running total across rounds" },
+        "isConnected": { "type": "boolean" },
+        "isBot": { "type": "boolean", "default": false }
+      },
+      "required": ["playerId", "playerName", "cardCount", "score", "isConnected"]
+    },
+
+    "StateSnapshot": {
+      "type": "object",
+      "description": "Full game state sent to a specific player. Hands of other players are hidden.",
+      "properties": {
+        "event": { "const": "STATE_SNAPSHOT" },
+        "tableId": { "type": "string" },
+        "phase": {
+          "type": "string",
+          "enum": ["WAITING", "DEALING", "IN_PROGRESS", "DECLARING", "ROUND_END", "GAME_OVER"]
+        },
+        "round": { "type": "integer" },
+        "players": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/PlayerState" }
+        },
+        "currentTurnPlayerId": { "type": "string" },
+        "turnPhase": {
+          "type": "string",
+          "enum": ["PICK", "DISCARD"],
+          "description": "Whether current player needs to pick or discard"
+        },
+        "turnTimerRemainingMs": { "type": "integer" },
+        "discardPileTop": { "$ref": "#/definitions/Card" },
+        "deckCardsRemaining": { "type": "integer" },
+        "wildJokerRank": { "type": "string", "description": "Rank that acts as wild joker this round" }
+      },
+      "required": ["event", "tableId", "phase", "round", "players"]
+    },
+
+    "RoundEnd": {
+      "type": "object",
+      "properties": {
+        "event": { "const": "ROUND_END" },
+        "declarerId": { "type": "string" },
+        "isValidDeclare": { "type": "boolean" },
+        "playerResults": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "playerId": { "type": "string" },
+              "hand": { "type": "array", "items": { "$ref": "#/definitions/Card" } },
+              "handTotal": { "type": "integer" },
+              "penalty": { "type": "integer", "default": 0, "description": "+40 for wrong show" },
+              "roundScore": { "type": "integer" },
+              "totalScore": { "type": "integer" }
+            },
+            "required": ["playerId", "hand", "handTotal", "roundScore", "totalScore"]
+          }
+        }
+      },
+      "required": ["event", "declarerId", "isValidDeclare", "playerResults"]
+    },
+
+    "Error": {
+      "type": "object",
+      "properties": {
+        "event": { "const": "ERROR" },
+        "code": {
+          "type": "string",
+          "enum": [
+            "NOT_YOUR_TURN",
+            "INVALID_ACTION",
+            "INVALID_CARD",
+            "CANNOT_DISCARD_JOKER",
+            "HAND_TOO_HIGH_FOR_DECLARE",
+            "TABLE_FULL",
+            "TABLE_NOT_FOUND",
+            "GAME_ALREADY_STARTED"
+          ]
+        },
+        "message": { "type": "string" }
+      },
+      "required": ["event", "code", "message"]
+    }
+  }
+}

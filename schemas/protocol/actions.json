@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cobra Protocol — Client Actions",
+  "description": "Messages sent from client to server",
+  "version": "0.1.0",
+
+  "definitions": {
+    "JoinTable": {
+      "type": "object",
+      "properties": {
+        "action": { "const": "JOIN_TABLE" },
+        "tableId": { "type": "string", "description": "Table ID to join (empty = matchmake)" },
+        "playerName": { "type": "string" },
+        "avatarId": { "type": "integer" }
+      },
+      "required": ["action", "playerName"]
+    },
+
+    "CreateTable": {
+      "type": "object",
+      "properties": {
+        "action": { "const": "CREATE_TABLE" },
+        "maxPlayers": { "type": "integer", "minimum": 2, "maximum": 6, "default": 4 },
+        "turnTimerSec": { "type": "integer", "minimum": 10, "maximum": 60, "default": 30 },
+        "isPrivate": { "type": "boolean", "default": false }
+      },
+      "required": ["action"]
+    },
+
+    "StartGame": {
+      "type": "object",
+      "properties": {
+        "action": { "const": "START_GAME" },
+        "tableId": { "type": "string" }
+      },
+      "required": ["action", "tableId"]
+    },
+
+    "PickFromDeck": {
+      "type": "object",
+      "properties": {
+        "action": { "const": "PICK_FROM_DECK" }
+      },
+      "required": ["action"]
+    },
+
+    "PickFromDiscard": {
+      "type": "object",
+      "properties": {
+        "action": { "const": "PICK_FROM_DISCARD" }
+      },
+      "required": ["action"]
+    },
+
+    "Discard": {
+      "type": "object",
+      "properties": {
+        "action": { "const": "DISCARD" },
+        "cardId": { "type": "string", "description": "Unique card identifier (e.g. 'H7', 'SQ', 'JK1')" }
+      },
+      "required": ["action", "cardId"]
+    },
+
+    "Declare": {
+      "type": "object",
+      "description": "Declare Cobra (Least Count). Must be done BEFORE discard. Declare + discard is atomic.",
+      "properties": {
+        "action": { "const": "DECLARE" },
+        "discardCardId": { "type": "string", "description": "Card to discard as part of the declaration" }
+      },
+      "required": ["action", "discardCardId"]
+    },
+
+    "Emoji": {
+      "type": "object",
+      "properties": {
+        "action": { "const": "EMOJI" },
+        "emojiId": { "type": "string" }
+      },
+      "required": ["action", "emojiId"]
+    }
+  }
+}
